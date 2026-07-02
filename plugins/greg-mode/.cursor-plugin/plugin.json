@@ -1,0 +1,11 @@
+{
+  "name": "greg-mode",
+  "displayName": "Greg Mode",
+  "description": "Greg's standing preferences for collaboration, change management, implementation, verification, reviews, and PR communication.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Greg Foster",
+    "email": "greg@anysphere.co"
+  },
+  "repository": "https://github.com/gregorymfoster/greg-cursor-plugin"
+}

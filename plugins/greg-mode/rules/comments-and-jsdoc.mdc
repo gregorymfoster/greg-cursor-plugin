@@ -1,0 +1,15 @@
+---
+description: Comment and JSDoc conventions for Greg Foster
+globs:
+  - "**/*.{ts,tsx,js,jsx}"
+alwaysApply: false
+---
+
+# Comments and JSDoc
+
+- Add comments only when they convey non-obvious *why*. Default to deletion over
+  narration.
+- Use `/** */` docstrings for public API surfaces only — not implementation
+  logic. Implementation details belong in `//` comments when truly needed.
+- Leave existing comments untouched unless the change requires editing them.
+- Skip JSDoc, TODO narration, and defensive try/catch added only to sound thorough.

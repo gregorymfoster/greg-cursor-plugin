@@ -1,0 +1,63 @@
+---
+description: Monologue pnpm post-cutover guidance
+globs:
+  - monologue/**
+  - pnpm-workspace.yaml
+  - pnpm-lock.yaml
+  - turbo.json
+---
+
+# Monologue pnpm post-cutover
+
+Monologue's Yarn-to-pnpm cutover has landed. Do not recreate or follow the
+temporary migration gate/harness. Prefer the active repo docs:
+`monologue/AGENTS.md`, `monologue/README.md`, and the relevant package scripts.
+
+## Package manager boundary
+
+- Monologue now participates in the everysphere root pnpm workspace and root
+  lockfile. Do not restore nested `monologue/pnpm-workspace.yaml` or
+  `monologue/pnpm-lock.yaml` authority.
+- Run installs from the everysphere root. Prefer root workspace filters such as
+  `pnpm --filter @monologue/server run build`; use `pnpm --dir monologue ...`
+  only when a script intentionally needs Monologue as its current working
+  directory.
+
+## Validation defaults
+
+```bash
+pnpm install --frozen-lockfile --prefer-offline
+pnpm --filter <pkg> run lint-ci
+pnpm --filter <pkg> run build
+pnpm --filter <pkg> run test -- src/path/to.test.ts
+bash .buildkite/pipelines/monologue_ci/scripts/run-monologue-ci.sh <job>
+```
+
+Use the smallest package/job slice that honestly covers the diff. Server/db jobs
+still need local Postgres/Redis; if Cloud Agent lacks datastores, say that the
+tests are not runnable rather than reporting a test failure.
+
+## Durable pnpm lessons
+
+- Root `pnpm dedupe --check` is root-workspace validation, not a Monologue CI
+  gate. It can spend minutes rebuilding `node_modules` and fail on unrelated
+  portal/anytool peer suffix churn. Use it deliberately for root package-policy
+  changes, outside the Monologue CI lane.
+- When debugging pnpm churn, match the toolchain exactly before running broad
+  commands. Monologue CI uses Monologue's Node pin plus the repo pnpm pin; a
+  mismatched Node version can change optional-peer lockfile keys.
+- If `pnpm install --lockfile-only` and `pnpm dedupe --check` disagree, do not
+  bounce between them blindly. Identify whether the diff is a root-only peer
+  suffix, registry-cache metadata issue, or Monologue dependency edge before
+  regenerating the lockfile again.
+- Keep `@taskforcesh/bullmq-pro` in `dependencies`, not `optionalDependencies`,
+  wherever imported directly. The Taskforce registry lacks release `time`
+  metadata, so `minimumReleaseAgeExclude` needs the bare package name.
+- pnpm 10 ignores dependency build scripts unless approved; keep native packages
+  used in CI, such as `better-sqlite3`, in `onlyBuiltDependencies`.
+- Docker installer stages should use Turbo's pruned workspace/package JSON with
+  the full Monologue `pnpm-lock.yaml`; pruned pnpm lockfiles can miss package
+  snapshots for override-pinned packages.
+- For recursive test runs, do not add an extra `--` before gest file paths unless
+  the package script requires it; the wrong separator can make Vitest report "No
+  test files found."

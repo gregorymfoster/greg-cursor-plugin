@@ -1,0 +1,93 @@
+---
+description: Local portal-website development boot and login notes
+globs: portal-website/**/*
+alwaysApply: false
+---
+
+# Local Portal Website Dev
+
+When booting or debugging local `portal-website` development in Everysphere,
+use this paved path.
+
+## Start Backend First
+
+Portal sign-in and dev-session flows depend on the local backend, local DB,
+and backend `DashboardServer`.
+
+Recommended:
+
+```bash
+cd everysphere
+mise install
+anydev start backend
+```
+
+Manual backend path:
+
+```bash
+cd backend/server
+pnpm run-server-warm
+# or:
+pnpm run-server
+```
+
+For normal portal development and login, backend plus portal is usually enough.
+Deeper E2E org/billing flows may also need cron or Stripe listeners.
+
+## Start Portal Website
+
+Preferred:
+
+```bash
+anydev start portal-website
+```
+
+Direct path:
+
+```bash
+cd portal-website
+mise install
+pnpm install
+pnpm dev
+```
+
+`pnpm dev` connects to local `backend/server`; `pnpm dev:prod` points at prod
+backend. The portal dev command should pull env from Vault, so avoid
+`vercel link && vercel env pull` unless intentionally overriding or syncing
+special env.
+
+## Use HTTPS Port 4443
+
+Open `https://localhost:4443`, not `http://localhost:4000`.
+
+Port `4443` is the Caddy HTTPS proxy with HTTP/2 multiplexing. Port `4000` is
+slower and increasingly the wrong default. If portal feels stalled or slow,
+first confirm the browser is actually on `https://localhost:4443`.
+
+## Dev Login
+
+Use dev-session/dev login for local auth, and make sure the local backend is
+running first.
+
+```text
+https://localhost:4443/api/dev-session?plan=free&returnTo=/dashboard
+https://localhost:4443/api/dev-session?plan=enterprise&role=owner&returnTo=/dashboard
+```
+
+Important pitfall: `anydev run create-account` or backend account creation
+alone is not enough for portal auth. Portal endpoints expect a WorkOS/portal
+session cookie; a backend token-only account can still 401 on dashboard
+endpoints.
+
+Quick sequence:
+
+```bash
+cd ~/path/to/everysphere
+mise install
+anydev start backend
+anydev start portal-website
+open https://localhost:4443/api/dev-session?plan=free\&returnTo=/dashboard
+```
+
+If login hangs or dev-session fails, check backend health and logs first. Dev
+login will not mint sessions if local DB/backend containers did not come up.

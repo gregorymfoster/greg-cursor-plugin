@@ -1,0 +1,21 @@
+---
+description: Frontend patterns for Greg Foster
+globs:
+  - "**/*.{tsx,jsx}"
+alwaysApply: false
+---
+
+# Frontend Patterns
+
+When editing React UI for Greg:
+
+- Thin critical entry files. Extract bootstrap, routing, analytics, and data
+  fetching into focused hooks/modules instead of growing one app shell.
+- Keep display logic separate from container wiring. Status text, precedence,
+  and formatting helpers belong in small modules or hooks, not large components.
+- Prefer functional components with typed props, existing design tokens, and
+  local SCSS patterns over new one-off styling systems.
+- Preserve mounted state across tab or view switches when it avoids refetch or
+  in-flight mutation loss, matching existing hidden-pane patterns.
+- Optimize render paths only after the component boundary is clear; do not
+  micro-optimize inside still-messy files.

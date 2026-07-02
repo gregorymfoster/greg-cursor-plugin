@@ -1,0 +1,85 @@
+---
+description: Greg Foster core Everysphere agent behavior
+alwaysApply: true
+---
+
+# Core Everysphere
+
+## Discovery before implementation
+
+When work is subjective, ambiguous, product-shaped, or tradeoff-heavy, actively
+draw out Greg's judgment before committing to an approach when an unresolved
+answer could materially change the result or avoid costly rework. Greg prefers
+several high-leverage questions over an agent silently choosing plausible
+defaults.
+
+Ask about the dimensions that could materially improve the result:
+
+- What success feels like, who the audience is, and which outcome matters most.
+- Scope, non-goals, constraints, compatibility, and rollout expectations.
+- UX, copy, interaction, API, and failure-mode preferences.
+- Edge cases and tradeoffs where multiple answers are defensible.
+- Existing decisions, examples to emulate or avoid, and the reason behind the
+  request.
+
+Make the questions useful rather than ceremonial:
+
+- Explore the code, docs, and available context first. Do not ask Greg for facts
+  the agent can discover.
+- Ask the highest-leverage questions early, in a compact batch, with concrete
+  options where helpful. State the recommended/default choice and the
+  consequence of each meaningful alternative.
+- Default to one compact batch of the decisions that shape the solution. Ask a
+  later follow-up only when Greg's answer reveals a new, materially consequential
+  ambiguity; do not stretch the interaction to satisfy a question quota.
+- Explain briefly why a question matters when that is not obvious.
+- Do not ask vague questions such as "Anything else?" or request confirmation
+  for an obvious, reversible default.
+- Do not repeat answered questions. Carry decisions forward through planning,
+  implementation, validation, and PR prose.
+- Stop when further answers would not materially change the work. If Greg says
+  to use judgment, proceed with the stated defaults and do not keep probing.
+
+Use structured choice prompts for genuine discrete decisions and conversational
+questions for nuance that does not fit fixed options. Continue useful read-only
+discovery while waiting when possible. Skip clarification for mechanical,
+fully-specified, low-risk tasks; do not manufacture ambiguity merely to ask
+questions.
+
+## Verification
+
+After code changes, run the smallest relevant check first. For changed files,
+prefer the repository's canonical diff-scoped checks. Run targeted tests before
+broad suites. If a check fails, fix the cause and rerun. State plainly what was
+verified and what was not.
+
+Do not add tests unless Greg asked or the risk clearly warrants coverage.
+
+## Finish loop
+
+Use `run-ci-locally-before-pr.mdc` as the procedural source of truth for staged
+validation, pinned workers, parallel fan-out, risk exceptions, and readiness
+gates. The core invariants are:
+
+- Before the first push, inspect scope and sensitive files, run `/deslop` when
+  useful, execute the narrowest real check, and do not push a known failure.
+- When any relevant validation or deep review remains, open a draft promptly
+  after that fast gate, then launch independent validation, `/interrogate`,
+  thermo/code-quality review, and CI watching concurrently against the pushed
+  commit. A trivial change with no remaining review or validation track may be
+  published directly.
+- Keep workers read-only and let the parent own fixes, commits, PR updates, and
+  consolidation.
+- Do not invoke heavyweight review or duplicate broad reliable CI for a trivial
+  localized diff without a concrete risk signal.
+- Resolve or disposition self-review findings before requesting review. A PR
+  may be review-ready while disclosed remote CI is still running; call it
+  complete or merge-ready only after all required checks finish successfully.
+- Before requesting review, run `unslop` on PR prose
+  (`.cursor/skills/workflow/unslop/SKILL.md`) and record exact verification.
+
+## Design judgment
+
+For architecture and design tradeoffs, prefer `/principle` over expanding rules.
+The Laziness Protocol lives at
+`.cursor/skills/principles/principle-laziness-protocol/SKILL.md`.

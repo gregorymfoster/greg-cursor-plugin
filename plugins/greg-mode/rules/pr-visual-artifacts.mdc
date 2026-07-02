@@ -1,0 +1,46 @@
+---
+description: Attach a screenshot or video to PRs for user-visible changes
+globs:
+  - "**/*.{tsx,jsx,css,scss}"
+alwaysApply: false
+---
+
+# Visual Artifacts for User-Visible Changes
+
+When a PR creates a new feature or changes anything a user can see or
+experience, capture a visual artifact and embed it in the PR description.
+A reviewer should be able to see what changed without checking out the branch.
+
+This complements `pr-communication.mdc`: durable links cover the surrounding
+*context*, while a screenshot or recording is the *proof* of the visible change.
+
+## When it applies
+
+- New UI, layout, styling, copy, or component changes.
+- Changed flows, interactions, animations, loading/empty/error states.
+- Visible CLI output, terminal UX, or formatted responses a user reads.
+- Skip it for pure internals (refactors, types, infra, tests) with no visible effect.
+
+## What to capture
+
+- **Screenshot** for a static change. Use a **before/after pair** when modifying
+  existing UI so the delta is obvious.
+- **Short screen recording or GIF** for anything involving motion, multi-step
+  flows, or interaction — a still frame can't show it.
+- Capture the real running change, not a mockup.
+
+## How to capture and attach
+
+1. **Capture** — on macOS use `Cmd+Shift+5` for a screenshot or screen
+   recording (saves to Desktop), or `screencapture -i ~/Desktop/shot.png`. For
+   web UI, the in-IDE browser tools can screenshot the running page directly.
+2. **Host/embed** — GitHub has no CLI image upload, so drag the file into the
+   PR description editor on the GitHub or Graphite PR page. GitHub uploads it to
+   its CDN and inserts the `![](…user-attachments/…)` markdown inline. PNG/GIF
+   and short MP4/MOV all work.
+3. **With `gt submit`** — submit the PR, then open it in the browser and drag
+   the artifact into the body (or draft the body in the web editor from the
+   start). Place it near the **what**, before implementation details.
+- Label before/after clearly. Keep recordings short and focused on the change.
+- If a visual genuinely can't be captured (e.g. no local repro), say so plainly
+  in the description instead of silently omitting it.

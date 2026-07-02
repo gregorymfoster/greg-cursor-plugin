@@ -1,0 +1,145 @@
+---
+description: Stage local CI-aligned verification around draft PR creation
+alwaysApply: true
+---
+
+# Stage Local CI Verification Around PRs
+
+Optimize for a short path to a draft PR without weakening the path to review
+readiness. Heavy validation gates marking a PR ready or requesting review; it
+does not normally gate creating or updating a draft PR.
+
+## Fast pre-draft gate
+
+Before `gt submit --draft`, `gh pr create --draft`, or the first push for a
+draft PR, spend at most a few minutes on the checks most likely to catch an
+embarrassing or unsafe push:
+
+1. Inspect the final diff and status for scope creep, unrelated files, secrets,
+   generated artifacts, and accidental deletions.
+2. Run diff-scoped lint/typecheck and the smallest relevant behavioral test.
+3. Perform a quick correctness and self-review pass.
+4. Fix known failures before pushing.
+
+Prefer the repository's canonical changed-file checks. In Everysphere, use
+`dev check lint --no-fix --timeout 30` and
+`dev check typecheck --timeout 30` where they cover the dirty diff, plus the
+narrowest targeted test that exercises the behavior. Apply any fixes
+deliberately, then reinspect the diff before committing.
+
+## Draft-first parallel validation
+
+After the fast gate passes:
+
+1. Commit and push the exact validation target.
+2. If any relevant validation or deep review remains, open a draft PR
+   immediately so remote CI starts and a shareable URL exists. With Graphite,
+   explicitly use `gt submit --draft`; do not inherit the normal `--publish`
+   default while required work is pending. A trivial change with no remaining
+   validation or review track may be published directly.
+3. In parallel, run the heavier local CI-aligned slice and deeper self-review
+   against that pushed commit.
+4. Continue useful PR setup while those checks run: improve the description,
+   link context, and inspect early CI results.
+5. Record exactly what passed, failed, remains running, or is remote-only.
+
+Do not wait synchronously for broad builds, broad test suites, or heavyweight
+review tools before creating the draft when they can safely run against the
+pushed SHA in parallel with remote CI.
+
+## Pinned parallel workers
+
+Maximize wall-clock overlap without weakening the evidence:
+
+- Record the full pushed commit SHA and full merge-base commit SHA before
+  fan-out (for example, with `git merge-base HEAD origin/main`).
+- Launch independent validation, thermo review, other self-review, and CI
+  watching together in one tool turn when possible. Give each worker a distinct
+  scope.
+- Keep workers read-only. If a worker executes repository commands, use an
+  isolated worktree checked out at the exact pushed SHA; merely including the
+  SHA in a prompt while running in a mutable main worktree is not pinned.
+- After committing, changed-file checks must name their range:
+  `dev check lint --base <full-merge-base-sha> --no-fix --timeout 30` and
+  `dev check typecheck --base <full-merge-base-sha> --timeout 30`. A default
+  changed-file check after commit may inspect nothing.
+- The parent owns all fixes, commits, pushes, and PR mutations. A new commit
+  invalidates only the affected worker results.
+- Parallelize independent I/O-bound checks aggressively, but serialize commands
+  that contend for build outputs, caches, ports, services, CPU, or memory.
+
+## Readiness and completion gates
+
+Before marking the PR ready or requesting review:
+
+- Finish the relevant local CI-aligned validation and deeper self-review.
+- Fix locally reproducible failures and rerun affected checks.
+- Confirm remote CI status and clearly identify any checks still running.
+- Update the PR body with exact commands and any honest verification gaps.
+
+Review-ready may include disclosed remote checks that are still running when
+local evidence is strong. Do not call the PR complete or merge-ready until all
+required checks have finished successfully and relevant findings are resolved.
+
+A new commit invalidates results for behavior it affects. Rerun only the
+affected validation rather than restarting unrelated checks.
+
+When updating an already-ready PR, either move it back to draft before pushing
+and use the parallel workflow, or complete the affected ready-for-review checks
+before the update. Do not leave newly pushed, materially unvalidated behavior
+presented as ready for review.
+
+## Risk-based exceptions
+
+Keep a specific check on the serial pre-draft path when failure could be
+dangerous or expensive rather than merely noisy. Examples include destructive
+or irreversible migrations, deployment and release changes, security or
+privacy boundaries, data-loss risks, generated artifacts that must be checked
+in, and CI/build changes whose failure would prevent useful remote validation.
+
+For small, localized changes, do not duplicate broad suites already covered by
+reliable remote CI unless the diff, prior failures, or repository guidance gives
+a concrete reason. For normal changes, run heavier checks after draft creation.
+For high-risk changes, run the narrow risk-specific firebreak before the draft
+and parallelize the remaining broad validation afterward.
+
+## Submit safety
+
+- Never push known-failing changes unless Greg explicitly asks.
+- A draft PR is not a claim that validation is complete.
+- Do not mark a PR ready with a relevant unexplained validation gap.
+- If local CI requires unavailable secrets, infra, or credentials, open the
+  draft after the fast gate when safe, state the gap plainly, and rely on the
+  remote check rather than blocking PR creation for permission.
+- Prefer package- or workspace-scoped commands over monolithic suites.
+
+## Everysphere monologue-ci
+
+Monologue participates in the Everysphere root pnpm workspace. Use the active
+repo docs (`monologue/AGENTS.md`, `monologue/README.md`, and
+`monologue-pnpm-migration.mdc`) rather than the retired pnpm migration gate.
+
+- Map the diff to Buildkite jobs in
+  `.buildkite/pipelines/monologue_ci/generate_pipeline.py`.
+- Use
+  `bash .buildkite/pipelines/monologue_ci/scripts/run-monologue-ci.sh <job>`
+  for the relevant local CI-equivalent job.
+- Run fast changed-file checks before the draft. Unless the risk exceptions
+  apply, run the broader `run-monologue-ci.sh` job in parallel after opening it.
+
+## Agent behavior
+
+- When Greg asks to open a PR, treat a passing fast gate and creation of a draft
+  PR as the first delivery milestone whenever post-push work remains. Publish a
+  trivial already-ready change directly.
+- Immediately apply the pinned parallel-worker policy after pushing so PR
+  creation, remote CI, local validation, and review overlap.
+- Do not run a costly local check merely to duplicate reliable remote CI. Use
+  local capacity for faster or complementary evidence.
+- Keep working until the ready-for-review gate is satisfied; do not hand off a
+  draft as finished merely because it exists.
+- When remote CI breaks, diagnose the failed job and reproduce the relevant
+  slice locally before another substantive update.
+- If a second iteration still has broken CI, pause the push loop, cluster the
+  failures and comments, write down hypotheses, and validate against fresh
+  evidence before resubmitting.

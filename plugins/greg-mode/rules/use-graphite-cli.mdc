@@ -1,0 +1,46 @@
+---
+description: Prefer Graphite CLI for branch, commit, and PR workflows
+---
+
+# Use Graphite CLI
+
+When working in a git repository, treat Graphite CLI (`gt`) as the normal way
+to manage branches, commits, stacks, and PRs whenever it is available.
+
+- Inspect with `git status`, `git diff`, and `gt ls` / `gt log --stack` before
+  changing branch state.
+- Use `gt create` for new branches or PR slices. Use `gt modify` for changes
+  that belong on the current slice.
+- Default to independent PRs branched off trunk. Each PR should be small and
+  independently reviewable and landable. Greg strongly prefers unstacked,
+  standalone PRs so improvements can be reviewed, parallelized, and merged
+  independently without one slice blocking another. Bias hard toward this.
+- Stack PRs only when a slice is *truly* interdependent with an earlier unmerged
+  slice (it imports new code, builds on a new schema, or cannot compile/land
+  without it). When scopes are separable but not interdependent, ship them as
+  separate standalone PRs rather than a stack — even if authored in one sitting.
+  When unsure whether two slices are interdependent, default to unstacking.
+- When you do stack interdependent PRs, give the group a shared title prefix
+  (see `pr-communication.mdc`) so they stay easy to track together.
+- Use `gt modify --into <branch>` when a fix belongs downstack instead of
+  checking out branches by hand.
+- Use `gt submit --no-interactive --stack` by default so the whole stack stays
+  synchronized. Only omit `--stack` when intentionally submitting one branch.
+  Pair it explicitly with `--draft` or `--publish` as described below.
+- When any relevant validation or deep self-review remains under
+  `run-ci-locally-before-pr.mdc`, always submit with `--draft` and publish only
+  after the ready-for-review gate. Use direct `--publish` only for a trivial
+  change whose fast gate is complete and which has no remaining validation or
+  review track; Greg wants already-ready PRs undrafted.
+- Write human-first PR descriptions when submitting: short prose a teammate can
+  scan quickly. See `pr-communication.mdc` — no template headers or policy tables.
+- Use `git status` and `git diff` for inspection; use plain `git` or `gh` for
+  mutations only when `gt` does not model the operation.
+- Do not commit, submit, or push unless the user explicitly asked for that
+  action. Keep staged files limited to the intended slice.
+- If `gt` is not on `PATH`, try `mise exec -- gt ...` before falling back to
+  plain `git` or `gh`.
+- If Graphite reports an untracked branch, try `gt track -p <parent>` with the
+  correct parent before abandoning the Graphite workflow.
+- If `gt submit` fails because of a transient GitHub or Graphite error, retry
+  once before falling back.

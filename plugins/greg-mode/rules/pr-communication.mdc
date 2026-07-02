@@ -1,0 +1,127 @@
+---
+description: How to write PRs and review notes for Greg Foster
+alwaysApply: true
+---
+
+# PR Communication
+
+Write PR descriptions for humans first. A reviewer should grasp the change in
+one short read — like explaining it to a teammate, not filing a spec.
+
+## Titles and grouping
+
+- When a change spans a stack or a group of related PRs, give every PR in that
+  group a shared keyword prefix in the title (e.g. `[auth-migration] add token
+  store` / `[auth-migration] wire login flow`). The prefix makes the group easy
+  to spot and cluster together in the GitHub inbox / review queue.
+- Keep the prefix short and identical across the group; the rest of the title
+  still describes that specific slice.
+- A standalone PR that is not part of a group does not need a prefix.
+
+## Cover the what, why, and how
+
+Make these three clear in plain prose a human can follow on one read. This is
+the heart of a great description — never skip them:
+
+- **What** — what was wrong or missing and what this PR changes. Name the
+  user-visible or operational effect before implementation details.
+- **Why** — the most interesting part, so lead with it and give it room. Explain
+  the motivation and the bigger picture: what problem this solves, why it matters
+  now, and how it fits the broader goal, so a reviewer understands the intent and
+  not only the diff. When the why belongs to a longer narrative (a prior
+  incident, an earlier decision, a multi-PR arc, a customer ask), tell that story
+  briefly and link out to where it lives so the reviewer can follow the thread.
+- **How** — the shape of the approach and any non-obvious mechanism needed to
+  follow the diff, not a line-by-line restatement of it.
+
+When meaningful alternatives were weighed, name them and say briefly why this
+approach won. Only include alternatives actually available to you (discussed in
+this session, evident from the code, or otherwise known) — do not invent or pad
+with hypotheticals. If none were genuinely considered, skip it.
+
+Prefer short paragraphs. Use bullets only for details a reviewer must not miss.
+
+A couple of things to weave in when they apply:
+
+- For stacked work, mention stack context in one casual sentence if it helps
+  ("builds on the gating PR — this one wires it into the pipeline"). Do not
+  reproduce the stack as a numbered PR list; Graphite already shows that.
+- When risk is non-obvious, say what could go wrong and what you watched for —
+  in prose, not a risk-register template.
+
+## Link the surrounding context
+
+A PR rarely stands alone. Wire it to the conversation and documents that explain
+it so a reviewer — and whoever reads it in six months — can trace the full story:
+
+- Link the artifacts that motivated or shaped the change: Slack threads, Notion
+  docs, design canvases, Linear issues, dashboards, incident write-ups, related
+  PRs, and prior chats.
+- When a Slack message or doc captures the reasoning crisply, quote the relevant
+  line and link it rather than paraphrasing it from memory. A short pulled quote
+  with a permalink beats a vague summary.
+- Link Linear tickets with `Resolves ABC-123` so they auto-close.
+- Prefer durable links (permalinks, doc URLs) over screenshots. Only link
+  context that genuinely helps the reader; do not pad with tangential references.
+
+## Avoid in PR bodies
+
+- Rigid section headers like `### Why`, `### Stack`, `### What this PR does`.
+- Markdown tables for gate/job/policy matrices. Summarize the behavior in
+  sentences; leave exhaustive mapping to code, tests, or a doc if truly needed.
+- "Slice N of M" labels, internal codenames without context, and long file or
+  function inventories that repeat the diff.
+- AI-shaped filler: "This PR aims to…", "In order to…", roadmap blocks that
+  restate what the diff already shows.
+
+## Still cover (woven in naturally)
+
+- How you verified — a short "How I checked" paragraph, then exact commands run
+  at the end. Not aspirational checks.
+- Operator steps after merge only when someone must act (flag flip, apply order).
+- Known flaky checks, pre-existing failures, or intentional no-ops — say so plainly.
+- For migrations and imports: provenance and smoke coverage in a sentence or two.
+
+## In-flight PR feedback
+
+When working on an existing PR, treat reviewer feedback as part of the normal
+resubmission loop:
+
+- Check current review comments and unresolved threads before updating or
+  resubmitting the PR.
+- Consider whether the feedback is right instead of blindly accepting it. Fix
+  comments we agree with; when we disagree or defer, respond with the reason.
+- Reply to each relevant thread with what changed or why no code change was made.
+- Mark addressed threads resolved before resubmitting.
+- If a second PR iteration still has broken CI or unresolved review-bot
+  comments, stop before pushing again. Re-read the current CI failures and
+  comment threads, group the likely root causes, and use the relevant
+  self-review tools before making another change.
+- When review feedback caused meaningful iteration, record it in the iteration
+  log at the bottom of the description (see below), and for repeated CI/comment
+  loops also leave a note in the relevant thread with what was fixed and what
+  remains.
+
+## Keep an iteration log at the bottom
+
+As a PR evolves — fixes, follow-up commits, review responses, CI repairs — keep
+a running log at the bottom of the description so readers see how it changed
+without digging through the commit history. The original story stays up top and
+canonical; the log records what happened after.
+
+- Add a short, dated entry each time you push a meaningful iteration, saying what
+  changed and why (e.g. "Update (Jun 5): switched to a cursor-based query after
+  review flagged the N+1; verified with the load test below").
+- Keep it append-only and human-readable — newest at the bottom, prose not a
+  changelog dump.
+- This covers all iterations, not just review feedback: bugs you found yourself,
+  scope adjustments, and rebases that change behavior all belong here.
+- For repeated CI/comment iterations, note what was fixed, what remains, and why
+  the next push is based on fresh evidence rather than another one-off guess.
+
+## Before submitting
+
+- Run `unslop` on the PR body when working in Everysphere
+  (`.cursor/skills/workflow/unslop/SKILL.md`).
+- Read it aloud: would a smart engineer who did not write the diff understand
+  why this is safe to merge?

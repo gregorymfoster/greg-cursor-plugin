@@ -1,0 +1,71 @@
+---
+description: Greg Foster architecture and modularity preferences for implementation work
+---
+
+# Greg Architecture Preferences
+
+When implementing for Greg, prefer pragmatic Clean Architecture over ceremony.
+Match local patterns first, but extract when a file mixes policy with mechanism.
+
+## Structure and modularity
+
+- Keep orchestration readable: state machines, precedence rules, and pipeline
+  config should stay obvious at the top level.
+- Put side effects behind narrow boundaries: IO, DB/network, framework glue,
+  generated APIs, auth, and long-lived clients.
+- Separate pure/domain logic from adapters. Use typed object parameters and
+  keep `context` last when adding new APIs.
+- Represent runtime modes, bridge/proxy state, and precedence as closed typed
+  shapes rather than loose strings or booleans.
+- Prefer functional composition and data/config-driven pipelines for workflows,
+  campaigns, generators, and CI orchestration.
+- Extract focused helpers/modules when coupling, file size, or mixed concerns
+  make the change harder to review. Avoid speculative abstractions.
+- Subtract before you add: prefer deleting or simplifying over layering new
+  structure when the existing shape can carry the change.
+- Use dependency inversion for testability: inject factories/clients from
+  context instead of constructing new ones inline.
+
+## Refactors and change slicing
+
+- When the current shape obscures the intended change, do a behavior-preserving
+  refactor first, ideally in a separate step or PR. State explicitly when a
+  change has no intended behavior change, and keep temporary compatibility
+  seams when tests or callers need them.
+- Default to small, independently reviewable PRs branched off trunk. Stack
+  slices only when one genuinely depends on an earlier unmerged slice; when
+  scopes are independent, ship them as separate standalone PRs, not a stack.
+  For risky work, prefer additive inert slices before wiring behavior.
+- For migrations, imports, and large moves: preserve provenance, document
+  handoffs, add smoke lanes, and keep raw sync/import work separate from
+  behavior changes.
+- Explain why in PR text as plain prose (see `pr-communication.mdc`), or in
+  concise comments when the invariant lives in code: rollout state, operational
+  constraints, security assumptions, and non-obvious invariants.
+
+## Boundaries, safety, and rollout
+
+- At trust boundaries, use adapters/proxies, allowlists, short-lived
+  credentials, generic external errors, and server-side validation.
+- Centralize shared semantics (validation, normalization, precedence) so
+  parallel surfaces do not drift.
+- For CI, infra, auth, migrations, and generated code: regenerate and
+  drift-check rather than hand-editing; add guardrail tests for the failure
+  modes that must not regress.
+- Stage risky or user-facing behavior with flags, scoped rollout, or explicit
+  rollback notes.
+- Remove dead code, obsolete helpers, stale flags, and drift instead of adding
+  compatibility layers around unshipped work.
+
+## Errors, performance, and observability
+
+- Fail fast on invariant violations with clear internal errors. Log structured
+  operator context, then return generic messages to users and external callers.
+- Optimize only when the path is independently parallelizable or visibly
+  high-volume. Keep performance changes low-risk and covered by tests.
+- Match the codebase's existing testing style and add coverage proportional to
+  risk: behavior, edge cases, guardrails, and operational safety.
+- Prefer mockable clients and focused tests at subsystem boundaries over broad
+  snapshot churn.
+- Add observability where production/debug evidence matters; do not narrate
+  simple code with comments.
